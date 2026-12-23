@@ -141,6 +141,21 @@ test("strict mode promotes warning-only findings to exit 1 unless fail-on-findin
 	}
 })
 
+test("warnings-only fixture exits 0 without strict and 1 with strict", () => {
+	// examples/warnings has an implicit discriminant and two overlapping ranges,
+	// so it reports warnings but no errors. That is exactly the case `strict`
+	// exists for: the same workspace must pass by default and fail when strict.
+	const relaxed = runAction({ INPUT_PATHS: "examples/warnings", INPUT_STRICT: "false" })
+	assert.equal(relaxed.result.status, 0, relaxed.result.stdout)
+	assert.equal(relaxed.outputs.errors, "0")
+	assert.ok(Number(relaxed.outputs.warnings) > 0, "fixture should produce at least one warning")
+
+	const strict = runAction({ INPUT_PATHS: "examples/warnings", INPUT_STRICT: "true" })
+	assert.equal(strict.result.status, 1, strict.result.stdout)
+	assert.equal(strict.outputs.errors, "0")
+	assert.equal(strict.outputs.warnings, relaxed.outputs.warnings)
+})
+
 test("execution errors always exit 2 even when fail-on-findings is false", () => {
 	const missingPath = runAction({
 		INPUT_PATHS: "does-not-exist",
